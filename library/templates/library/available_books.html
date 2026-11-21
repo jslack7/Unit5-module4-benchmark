@@ -1,0 +1,18 @@
+
+{% extends "library/base.html" %}
+
+{% block title %}Available Books{% endblock %}
+
+{% block content %}
+  <h2>Available Books</h2>
+
+  {% for book in books %}
+    <div class="book-card">
+      <h3>{{ book.title }}</h3>
+      <p>Author: {{ book.author }}</p>
+      <p>Status: Available</p>
+    </div>
+  {% empty %}
+    <p>There are no available books.</p>
+  {% endfor %}
+{% endblock %}

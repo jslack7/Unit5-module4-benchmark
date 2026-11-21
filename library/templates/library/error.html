@@ -1,0 +1,14 @@
+
+{% extends "library/base.html" %}
+
+{% block title %}Error{% endblock %}
+
+{% block content %}
+  <h2>Something Went Wrong</h2>
+
+  <div class="book-card">
+    <p>{{ error }}</p>
+  </div>
+
+  <a href="{% url 'get_all_books' %}">Return to All Books</a>
+{% endblock %}

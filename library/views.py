@@ -1,131 +1,127 @@
 
-from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.http import require_POST
 from .models import Member, Book
 
 
 # Retrieves all books from the database
 def get_all_books(request):
-    # Get all books and select the fields to return
-    books = Book.objects.all().values(
-        "id",
-        "title",
-        "author",
-        "checked_out_by_id"
-    )
+    books = Book.objects.all()
 
-    # Convert the QuerySet into a list
-    book_list = list(books)
+    # Pass the books to the HTML template
+    context = {
+        "books": books
+    }
 
-    # Return the books as JSON
-    return JsonResponse({"books": book_list})
+    return render(request, "library/all_books.html", context)
 
 
-# Retrieves books that are not checked out
+# Retrieves books that are available
 def get_available_books(request):
-    # Find books that have no member assigned
-    books = Book.objects.filter(
-        checked_out_by__isnull=True
-    ).values(
-        "id",
-        "title",
-        "author",
-        "checked_out_by_id"
-    )
+    books = Book.objects.filter(checked_out_by__isnull=True)
 
-    # Convert the QuerySet into a list
-    book_list = list(books)
+    context = {
+        "books": books
+    }
 
-    # Return available books as JSON
-    return JsonResponse({"books": book_list})
+    return render(request, "library/available_books.html", context)
 
 
-# Retrieves books that are currently checked out
+# Retrieves books that are checked out
 def get_unavailable_books(request):
-    # Find books that have a member assigned
-    books = Book.objects.filter(
-        checked_out_by__isnull=False
-    ).values(
-        "id",
-        "title",
-        "author",
-        "checked_out_by_id"
-    )
+    books = Book.objects.filter(checked_out_by__isnull=False)
 
-    # Convert the QuerySet into a list
-    book_list = list(books)
+    context = {
+        "books": books
+    }
 
-    # Return unavailable books as JSON
-    return JsonResponse({"books": book_list})
+    return render(request, "library/unavailable_books.html", context)
 
 
 # Retrieves a member and their checked-out books
 def get_member(request, member_id):
     try:
-        # Find the member using their ID
         member = Member.objects.get(id=member_id)
 
-        # Get books currently checked out by this member
-        books = member.books.all().values(
-            "id",
-            "title",
-            "author"
-        )
+        # Get books associated with this member
+        books = member.books.all()
 
-        # Return the member and their books as JSON
-        return JsonResponse({
-            "id": member.id,
-            "name": member.name,
-            "email": member.email,
-            "books": list(books)
-        })
+        context = {
+            "member": member,
+            "books": books
+        }
+
+        return render(request, "library/member.html", context)
 
     except Member.DoesNotExist:
-        # Return an error if the member doesn't exist
-        return JsonResponse(
-            {"error": "Member not found"},
+        context = {
+            "error": "Member not found"
+        }
+
+        return render(
+            request,
+            "library/error.html",
+            context,
             status=404
         )
 
 
 # Allows a member to check out an available book
+@require_POST
 def checkout_book(request, member_id, book_id):
     try:
-        # Find the member using their ID
         member = Member.objects.get(id=member_id)
-
-        # Find the book using its ID
         book = Book.objects.get(id=book_id)
 
-        # Check if someone already has the book
+        # Check if the book is already checked out
         if book.checked_out_by is not None:
-            return JsonResponse(
-                {"error": "Book is already checked out"},
+            context = {
+                "error": "Book is already checked out"
+            }
+
+            return render(
+                request,
+                "library/error.html",
+                context,
                 status=400
             )
 
         # Assign the book to the member
         book.checked_out_by = member
-
-        # Save the updated book to the database
         book.save()
 
-        # Return a successful JSON response
-        return JsonResponse({
-            "message": "Book checked out successfully",
-            "book": book.title,
-            "member": member.name
-        })
+        context = {
+            "message": "Book checked out successfully!",
+            "book": book,
+            "member": member
+        }
+
+        return render(
+            request,
+            "library/checkout_result.html",
+            context
+        )
 
     except Member.DoesNotExist:
-        # Handle a member ID that doesn't exist
-        return JsonResponse(
-            {"error": "Member not found"},
+        context = {
+            "error": "Member not found"
+        }
+
+        return render(
+            request,
+            "library/error.html",
+            context,
             status=404
         )
 
     except Book.DoesNotExist:
-        # Handle a book ID that doesn't exist
-        return JsonResponse(
-            {"error": "Book not found"},
+        context = {
+            "error": "Book not found"
+        }
+
+        return render(
+            request,
+            "library/error.html",
+            context,
             status=404
         )

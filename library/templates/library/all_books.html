@@ -1,0 +1,25 @@
+
+{% extends "library/base.html" %}
+
+{% block title %}All Books{% endblock %}
+
+{% block content %}
+  <h2>All Library Books</h2>
+
+  {% for book in books %}
+    <div class="book-card">
+      <h3>{{ book.title }}</h3>
+      <p>Author: {{ book.author }}</p>
+
+      {% if book.checked_out_by %}
+        <p>Status: Checked Out</p>
+        <p>Borrowed by: {{ book.checked_out_by.name }}</p>
+      {% else %}
+        <p>Status: Available</p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No books were found.</p>
+  {% endfor %}
+{% endblock %}
+
