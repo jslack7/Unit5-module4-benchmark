@@ -1,14 +1,14 @@
 
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 from .models import Member, Book
+from .forms import BookForm, MemberForm, CheckoutForm
 
 
 # Retrieves all books from the database
 def get_all_books(request):
     books = Book.objects.all()
 
-    # Pass the books to the HTML template
     context = {
         "books": books
     }
@@ -43,7 +43,6 @@ def get_member(request, member_id):
     try:
         member = Member.objects.get(id=member_id)
 
-        # Get books associated with this member
         books = member.books.all()
 
         context = {
@@ -66,14 +65,13 @@ def get_member(request, member_id):
         )
 
 
-# Allows a member to check out an available book
+# Original checkout functionality
 @require_POST
 def checkout_book(request, member_id, book_id):
     try:
         member = Member.objects.get(id=member_id)
         book = Book.objects.get(id=book_id)
 
-        # Check if the book is already checked out
         if book.checked_out_by is not None:
             context = {
                 "error": "Book is already checked out"
@@ -86,7 +84,6 @@ def checkout_book(request, member_id, book_id):
                 status=400
             )
 
-        # Assign the book to the member
         book.checked_out_by = member
         book.save()
 
@@ -125,3 +122,102 @@ def checkout_book(request, member_id, book_id):
             context,
             status=404
         )
+
+
+# Allows a user to add a new book
+def add_book(request):
+
+    # Process submitted form data
+    if request.method == "POST":
+        form = BookForm(request.POST)
+
+        # Validate the submitted data
+        if form.is_valid():
+
+            # Save the new book to the database
+            form.save()
+
+            return redirect("get_all_books")
+
+    # Display an empty form
+    else:
+        form = BookForm()
+
+    context = {
+        "form": form
+    }
+
+    return render(
+        request,
+        "library/add_book.html",
+        context
+    )
+
+
+# Allows a user to add a new member
+def add_member(request):
+
+    # Process submitted form data
+    if request.method == "POST":
+        form = MemberForm(request.POST)
+
+        # Validate the submitted data
+        if form.is_valid():
+
+            # Save the new member to the database
+            member = form.save()
+
+            return redirect(
+                "get_member",
+                member_id=member.id
+            )
+
+    # Display an empty form
+    else:
+        form = MemberForm()
+
+    context = {
+        "form": form
+    }
+
+    return render(
+        request,
+        "library/add_member.html",
+        context
+    )
+
+
+# Allows a user to check out a book using a form
+def checkout_book_form(request):
+
+    # Process submitted form data
+    if request.method == "POST":
+        form = CheckoutForm(request.POST)
+
+        # Validate the submitted data
+        if form.is_valid():
+
+            # Retrieve the selected book and member
+            book = form.cleaned_data["book"]
+            member = form.cleaned_data["member"]
+
+            # Reuse the original checkout functionality
+            return checkout_book(
+                request,
+                member_id=member.id,
+                book_id=book.id
+            )
+
+    # Display an empty form
+    else:
+        form = CheckoutForm()
+
+    context = {
+        "form": form
+    }
+
+    return render(
+        request,
+        "library/checkout_book.html",
+        context
+    )

@@ -1,0 +1,22 @@
+
+{% extends "library/base.html" %}
+
+{% block title %}Checkout Book{% endblock %}
+
+{% block content %}
+
+  <h2>Checkout a Book</h2>
+
+  <p>Select an available book and a library member.</p>
+
+  <form method="POST">
+
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Checkout Book</button>
+
+  </form>
+
+{% endblock %}

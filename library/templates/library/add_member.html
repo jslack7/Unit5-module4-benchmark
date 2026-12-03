@@ -1,0 +1,22 @@
+
+{% extends "library/base.html" %}
+
+{% block title %}Add Member{% endblock %}
+
+{% block content %}
+
+  <h2>Add a New Member</h2>
+
+  <p>Enter the information for the new library member.</p>
+
+  <form method="POST">
+
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Add Member</button>
+
+  </form>
+
+{% endblock %}
